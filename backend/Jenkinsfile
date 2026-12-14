@@ -42,6 +42,17 @@ pipeline {
             }
         }
 
+        stage('SAST Security Scan') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      -v jenkins_home:/var/jenkins_home \
+                      -w "$WORKSPACE" \
+                      semgrep/semgrep \
+                      semgrep scan --config auto backend/src frontend/src
+                '''
+            }
+        }
         stage('Build Frontend') {
             steps {
                 sh '''
