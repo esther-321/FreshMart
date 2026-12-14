@@ -1,0 +1,58 @@
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    environment {
+        NODE_IMAGE = 'node:22-alpine'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build Backend') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      --user 1000:1000 \
+                      -v jenkins_home:/var/jenkins_home \
+                      -w "$WORKSPACE/backend" \
+                      "$NODE_IMAGE" \
+                      sh -c "npm ci && node --check src/server.js"
+                '''
+            }
+        }
+
+        stage('Build Frontend') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      --user 1000:1000 \
+                      -v jenkins_home:/var/jenkins_home \
+                      -w "$WORKSPACE/frontend" \
+                      "$NODE_IMAGE" \
+                      sh -c "npm ci && npm run lint && npm run build"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'FreshMart build completed successfully!'
+        }
+        failure {
+            echo 'FreshMart build failed. Check the console output.'
+        }
+        always {
+            echo 'Jenkins pipeline execution finished.'
+        }
+    }
+}
