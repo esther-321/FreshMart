@@ -29,6 +29,7 @@ pipeline {
                 '''
             }
         }
+
         stage('Test Backend') {
             steps {
                 sh '''
@@ -53,6 +54,7 @@ pipeline {
                 '''
             }
         }
+
         stage('Build Frontend') {
             steps {
                 sh '''
@@ -65,15 +67,47 @@ pipeline {
                 '''
             }
         }
+
+        stage('Deploy with Docker Compose') {
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: 'freshmart-backend-env',
+                        variable: 'BACKEND_ENV_FILE'
+                    )
+                ]) {
+                    sh '''
+                        set -eu
+
+                        cp "$BACKEND_ENV_FILE" backend/.env
+                        chmod 600 backend/.env
+
+                        trap 'rm -f backend/.env' EXIT
+
+                        docker compose \
+                          -p freshmart \
+                          -f "$WORKSPACE/docker-compose.yml" \
+                          up -d --build backend frontend
+
+                        docker compose \
+                          -p freshmart \
+                          -f "$WORKSPACE/docker-compose.yml" \
+                          ps
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'FreshMart build completed successfully!'
+            echo 'FreshMart build and deployment completed successfully!'
         }
+
         failure {
-            echo 'FreshMart build failed. Check the console output.'
+            echo 'FreshMart pipeline failed. Check the console output.'
         }
+
         always {
             echo 'Jenkins pipeline execution finished.'
         }
