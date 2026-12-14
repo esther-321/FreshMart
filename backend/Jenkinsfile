@@ -29,6 +29,18 @@ pipeline {
                 '''
             }
         }
+        stage('Test Backend') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      --user 1000:1000 \
+                      -v jenkins_home:/var/jenkins_home \
+                      -w "$WORKSPACE/backend" \
+                      "$NODE_IMAGE" \
+                      sh -c "npm ci && npm test"
+                '''
+            }
+        }
 
         stage('Build Frontend') {
             steps {
