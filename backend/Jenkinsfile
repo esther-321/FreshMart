@@ -43,6 +43,7 @@ pipeline {
             }
         }
 
+
         stage('SAST Security Scan') {
             steps {
                 sh '''
@@ -50,10 +51,20 @@ pipeline {
                       -v jenkins_home:/var/jenkins_home \
                       -w "$WORKSPACE" \
                       semgrep/semgrep \
-                      semgrep scan --config auto backend/src frontend/src
+                      semgrep scan \
+                        --config auto \
+                        --json \
+                        --output semgrep-report.json \
+                        backend/src frontend/src
                 '''
+
+                archiveArtifacts(
+                    artifacts: 'semgrep-report.json',
+                    fingerprint: true
+                )
             }
         }
+
 
         stage('Build Frontend') {
             steps {

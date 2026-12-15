@@ -29,3 +29,5 @@ Thumbs.db
 backup/
 **/*.backup
 **/*-backup.*
+# Generated SAST report
+semgrep-report.json
