@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from 'react';
-import API_URL from './api';
+import API_URL, { apiFetch, setCsrfToken } from './api';
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -24,6 +24,7 @@ import POS from './POS';
 import SuppliersOrders from './SuppliersOrders';
 import Customers from './Customers';
 import SalesReports from './SalesReports';
+import Login from './Login';
 const navigation = [
   { name: 'Dashboard', icon: LayoutDashboard },
   { name: 'Point of Sale', icon: ShoppingCart },
@@ -37,6 +38,24 @@ const navigation = [
 
 function App() {
   const [activePage, setActivePage] = useState('Dashboard');
+const [user, setUser] = useState(null);
+const [authLoading, setAuthLoading] = useState(true);
+const handleLogout = async () => {
+  try {
+    const response = await apiFetch(`${API_URL}/auth/logout`, {
+      method: 'POST'
+    });
+
+    if (!response.ok) {
+      throw new Error('Logout failed.');
+    }
+
+    setCsrfToken(null);
+    setUser(null);
+  } catch (error) {
+    console.error('Logout error:', error);
+  }
+};
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [branches] = useState([
@@ -72,6 +91,47 @@ const [dashboardLoading, setDashboardLoading] = useState(true);
 const [lowStockProducts, setLowStockProducts] = useState([]);
 const [recentTransactions, setRecentTransactions] = useState([]);
 const [dailySales, setDailySales] = useState([]);
+useEffect(() => {
+  let cancelled = false;
+
+  const checkSession = async () => {
+    try {
+      const csrfResponse = await fetch(`${API_URL}/auth/csrf-token`, {
+        credentials: 'include'
+      });
+
+      const csrfData = await csrfResponse.json();
+
+      if (!csrfResponse.ok) {
+        throw new Error('Unable to initialize secure session.');
+      }
+
+      setCsrfToken(csrfData.csrfToken);
+
+      const meResponse = await apiFetch(`${API_URL}/auth/me`);
+
+      if (meResponse.ok) {
+        const meData = await meResponse.json();
+
+        if (!cancelled) {
+          setUser(meData.user);
+        }
+      }
+    } catch (error) {
+      console.error('Session verification error:', error);
+    } finally {
+      if (!cancelled) {
+        setAuthLoading(false);
+      }
+    }
+  };
+
+  checkSession();
+
+  return () => {
+    cancelled = true;
+  };
+}, []);
 const salesData = dailySales
   .slice(0, 7)
   .reverse()
@@ -88,16 +148,17 @@ const maxSalesRevenue = Math.max(
 );
 
 useEffect(() => {
+  if (!user) return;
   const loadDashboard = async () => {
     setDashboardLoading(true);
 
     try {
       const [summaryResponse, stockResponse, transactionsResponse, dailySalesResponse] =
   await Promise.all([
-    fetch(`${API_URL}/dashboard/summary?branch_id=${selectedBranch.id}`),
-fetch(`${API_URL}/dashboard/low-stock?branch_id=${selectedBranch.id}`),
-fetch(`${API_URL}/dashboard/recent-transactions?branch_id=${selectedBranch.id}`),
-fetch(`${API_URL}/sales/daily?branch_id=${selectedBranch.id}`)
+    apiFetch(`${API_URL}/dashboard/summary?branch_id=${selectedBranch.id}`),
+apiFetch(`${API_URL}/dashboard/low-stock?branch_id=${selectedBranch.id}`),
+apiFetch(`${API_URL}/dashboard/recent-transactions?branch_id=${selectedBranch.id}`),
+apiFetch(`${API_URL}/sales/daily?branch_id=${selectedBranch.id}`)
   ]);
 
 if (
@@ -135,10 +196,21 @@ const dailySalesData = await dailySalesResponse.json();
   };
 
   loadDashboard();
-}, [selectedBranch.id]);
+}, [selectedBranch.id, user]);
 
 const formatMoney = (amount) =>
   `RWF ${Number(amount || 0).toLocaleString('en-US')}`;
+if (authLoading) {
+  return (
+    <div className="auth-loading">
+      Checking administrator session...
+    </div>
+  );
+}
+
+if (!user) {
+  return <Login onLogin={setUser} />;
+}
   return (
     <div className="app-shell">
       <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
@@ -211,13 +283,15 @@ const formatMoney = (amount) =>
           </button>
 
           <div className="sidebar-user">
-            <div className="avatar">AD</div>
-            <div className="user-details">
-              <strong>Admin User</strong>
-              <span>Administrator</span>
-            </div>
-            <MoreHorizontal size={20} />
-          </div>
+  <div className="avatar">
+    {user.email.slice(0, 2).toUpperCase()}
+  </div>
+  <div className="user-details">
+    <strong>{user.email}</strong>
+    <span>{user.role}</span>
+  </div>
+  <MoreHorizontal size={20} />
+</div>
         </div>
       </aside>
 
@@ -250,13 +324,22 @@ const formatMoney = (amount) =>
             </button>
 
             <div className="profile">
-              <div className="avatar">AD</div>
-              <div className="profile-text">
-                <strong>Admin User</strong>
-                <span>Super Admin</span>
-              </div>
-              <ChevronDown size={16} />
-            </div>
+  <div className="avatar">
+    {user.email.slice(0, 2).toUpperCase()}
+  </div>
+  <div className="profile-text">
+    <strong>{user.email}</strong>
+    <span>{user.role}</span>
+  </div>
+  <ChevronDown size={16} />
+</div>
+
+<button
+  className="logout-button"
+  onClick={handleLogout}
+>
+  Log out
+</button>
           </div>
         </header>
 

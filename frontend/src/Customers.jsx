@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
-import API_URL from './api';
+import API_URL, { apiFetch } from './api';
 import {
     Users,
     UserPlus,
@@ -37,7 +37,7 @@ function Customers({ branchId }) {
             setLoading(true);
             setError('');
 
-            const response = await fetch(
+            const response = await apiFetch(
     `${API_URL}/customers?branch_id=${branchId}&search=${encodeURIComponent(search)}`
 );
 
@@ -89,7 +89,7 @@ function Customers({ branchId }) {
             setSaving(true);
             setMessage('');
 
-            const response = await fetch(`${API_URL}/customers`, {
+            const response = await apiFetch(`${API_URL}/customers`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'

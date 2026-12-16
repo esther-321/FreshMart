@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import API_URL from './api';
+import API_URL, { apiFetch } from './api';
 import {
   Truck,
   Search,
@@ -74,7 +74,7 @@ function SuppliersOrders({ branchId }) {
     try {
       setLoadingSuppliers(true);
 
-      const response = await fetch(`${API_URL}/suppliers`);
+      const response = await apiFetch(`${API_URL}/suppliers`);
       const data = await response.json();
 
       if (!response.ok || !data.success) {
@@ -91,7 +91,7 @@ function SuppliersOrders({ branchId }) {
   // Load products for the selected branch
   const loadProducts = useCallback(async () => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/products?branch_id=${branchId}`
       );
       const data = await response.json();
@@ -112,7 +112,7 @@ function SuppliersOrders({ branchId }) {
     try {
       setLoadingOrders(true);
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/orders?branch_id=${branchId}`
       );
       const data = await response.json();
@@ -174,7 +174,7 @@ function SuppliersOrders({ branchId }) {
     try {
       setSavingSupplier(true);
 
-      const response = await fetch(`${API_URL}/suppliers`, {
+      const response = await apiFetch(`${API_URL}/suppliers`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(supplierForm)
@@ -318,7 +318,7 @@ function SuppliersOrders({ branchId }) {
         }))
       };
 
-      const response = await fetch(`${API_URL}/orders`, {
+      const response = await apiFetch(`${API_URL}/orders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -357,7 +357,7 @@ function SuppliersOrders({ branchId }) {
       setError('');
       setSuccessMessage('');
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/orders/${orderId}/status`,
         {
           method: 'PATCH',

@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import API_URL from './api';
+import API_URL, { apiFetch } from './api';
 import {
   Package,
   Search,
@@ -53,7 +53,7 @@ function ProductsInventory({ branchId }) {
       setLoading(true);
       setError('');
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${PRODUCTS_API_URL}?branch_id=${branchId}`
       );
 
@@ -183,7 +183,7 @@ function ProductsInventory({ branchId }) {
   ? `${PRODUCTS_API_URL}/${editingProduct.id}`
   : PRODUCTS_API_URL;
 
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: isEditing ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -241,7 +241,7 @@ function ProductsInventory({ branchId }) {
     setSuccessMessage('');
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
   `${PRODUCTS_API_URL}/${product.id}?branch_id=${branchId}`,
   {
     method: 'DELETE'

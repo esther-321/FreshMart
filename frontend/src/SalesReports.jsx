@@ -1,6 +1,6 @@
-
 import { useCallback, useEffect, useState } from 'react';
-import API_URL from './api';
+import API_URL, { apiFetch } from './api';
+
 import {
   RefreshCw,
   TrendingUp,
@@ -11,9 +11,6 @@ import {
 } from 'lucide-react';
 
 import './SalesReports.css';
-
-
-
 
 function SalesReports({ branchId }) {
   const [summary, setSummary] = useState({
@@ -47,11 +44,11 @@ function SalesReports({ branchId }) {
         historyResponse,
         productsResponse,
         dailyResponse
-            ] = await Promise.all([
-        fetch(`${API_URL}/sales/summary?branch_id=${branchId}`),
-        fetch(`${API_URL}/sales/history?branch_id=${branchId}`),
-        fetch(`${API_URL}/sales/best-selling?branch_id=${branchId}`),
-        fetch(`${API_URL}/sales/daily?branch_id=${branchId}`)
+      ] = await Promise.all([
+        apiFetch(`${API_URL}/sales/summary?branch_id=${branchId}`),
+        apiFetch(`${API_URL}/sales/history?branch_id=${branchId}`),
+        apiFetch(`${API_URL}/sales/best-selling?branch_id=${branchId}`),
+        apiFetch(`${API_URL}/sales/daily?branch_id=${branchId}`)
       ]);
 
       const responses = [
@@ -94,9 +91,9 @@ function SalesReports({ branchId }) {
     } finally {
       setLoading(false);
     }
-    }, [branchId]);
+  }, [branchId]);
 
-    useEffect(() => {
+  useEffect(() => {
     let cancelled = false;
 
     const startLoading = async () => {
@@ -113,6 +110,7 @@ function SalesReports({ branchId }) {
       cancelled = true;
     };
   }, [loadReports]);
+
   return (
     <div className="sales-reports">
 

@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
-import API_URL from './api';
+import API_URL, { apiFetch } from './api';
 import {
     ShoppingCart,
     Plus,
@@ -58,7 +58,7 @@ function POS({ branchId }) {
             setLoading(true);
             setError('');
 
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_URL}/products?branch_id=${branchId}`
             );
 
@@ -105,7 +105,7 @@ function POS({ branchId }) {
         try {
             setCustomerLoading(true);
 
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_URL}/customers?search=${encodeURIComponent(value)}`
             );
 
@@ -152,7 +152,7 @@ function POS({ branchId }) {
             setCustomerLoading(true);
             setError('');
 
-            const response = await fetch(`${API_URL}/customers`, {
+            const response = await apiFetch(`${API_URL}/customers`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -297,7 +297,7 @@ function POS({ branchId }) {
                 }))
             };
 
-            const response = await fetch(`${API_URL}/sales`, {
+            const response = await apiFetch(`${API_URL}/sales`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'

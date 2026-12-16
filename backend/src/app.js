@@ -1,9 +1,13 @@
 require('dotenv').config();
 
 const express = require('express');
-const cors = require('cors');
+
+const sessionMiddleware = require('./middleware/session');
+const requireAuth = require('./middleware/requireAuth');
+const { csrfSynchronisedProtection } = require('./middleware/csrf');
 
 const healthRoutes = require('./routes/health.routes');
+const authRoutes = require('./routes/auth.routes');
 const productRoutes = require('./routes/products.routes');
 const salesRoutes = require('./routes/sales.routes');
 const supplierRoutes = require('./routes/suppliers.routes');
@@ -13,21 +17,51 @@ const dashboardRoutes = require('./routes/dashboard.routes');
 
 const app = express();
 
-app.use(cors());
+// Parse JSON request bodies
 app.use(express.json());
 
-app.use('/api/health', healthRoutes);
-app.use('/api/products', productRoutes);
-app.use('/api/sales', salesRoutes);
-app.use('/api/suppliers', supplierRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/customers', customerRoutes);
-app.use('/api/dashboard', dashboardRoutes);
+// Start the session before authentication and CSRF protection
+app.use(sessionMiddleware);
 
+// Protect requests that change data using CSRF tokens
+app.use(csrfSynchronisedProtection);
+
+// Public health checks for Docker and Kubernetes
+app.use('/api/health', healthRoutes);
+
+// Authentication endpoints
+app.use('/api/auth', authRoutes);
+
+// Protect all business APIs
+app.use('/api/products', requireAuth, productRoutes);
+app.use('/api/sales', requireAuth, salesRoutes);
+app.use('/api/suppliers', requireAuth, supplierRoutes);
+app.use('/api/orders', requireAuth, orderRoutes);
+app.use('/api/customers', requireAuth, customerRoutes);
+app.use('/api/dashboard', requireAuth, dashboardRoutes);
+
+// Welcome endpoint
 app.get('/', (req, res) => {
     res.json({
         success: true,
         message: 'Welcome to FreshMart Supermarket Management System'
+    });
+});
+
+// Handle CSRF and other application errors
+app.use((err, req, res, next) => {
+    if (err.code === 'EBADCSRFTOKEN') {
+        return res.status(403).json({
+            success: false,
+            message: 'Invalid or missing CSRF token.'
+        });
+    }
+
+    console.error('Application error:', err.message);
+
+    res.status(err.status || 500).json({
+        success: false,
+        message: 'An internal server error occurred.'
     });
 });
 
