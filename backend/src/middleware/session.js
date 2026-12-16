@@ -32,7 +32,8 @@ const sessionMiddleware = session({
         sameSite: 'lax',
         path: '/',
         domain: process.env.SESSION_COOKIE_DOMAIN || undefined,
-               maxAge: 2 * 60 * 60 * 1000
+        maxAge: 2 * 60 * 60 * 1000,
+        expires: new Date(Date.now() + 2 * 60 * 60 * 1000)
     }
 });
 
