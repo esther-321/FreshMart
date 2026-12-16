@@ -14,6 +14,7 @@ const supplierRoutes = require('./routes/suppliers.routes');
 const orderRoutes = require('./routes/orders.routes');
 const customerRoutes = require('./routes/customers.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
+const branchRoutes = require('./routes/branches.routes');
 
 // nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage
 const app = express();
@@ -40,6 +41,7 @@ app.use('/api/suppliers', requireAuth, supplierRoutes);
 app.use('/api/orders', requireAuth, orderRoutes);
 app.use('/api/customers', requireAuth, customerRoutes);
 app.use('/api/dashboard', requireAuth, dashboardRoutes);
+app.use('/api/branches', requireAuth, branchRoutes);
 
 // Welcome endpoint
 app.get('/', (req, res) => {

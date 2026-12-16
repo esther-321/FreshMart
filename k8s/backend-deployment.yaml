@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: freshmart-backend
+  namespace: freshmart
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: freshmart-backend
+  template:
+    metadata:
+      labels:
+        app: freshmart-backend
+    spec:
+      containers:
+        - name: backend
+          image: freshmart-backend:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3001
+          envFrom:
+            - secretRef:
+                name: freshmart-backend-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: freshmart-backend
+  namespace: freshmart
+spec:
+  type: ClusterIP
+  selector:
+    app: freshmart-backend
+  ports:
+    - port: 3001
+      targetPort: 3001
+      protocol: TCP

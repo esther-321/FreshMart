@@ -25,6 +25,7 @@ import SuppliersOrders from './SuppliersOrders';
 import Customers from './Customers';
 import SalesReports from './SalesReports';
 import Login from './Login';
+import SettingsPage from './Settings';
 const navigation = [
   { name: 'Dashboard', icon: LayoutDashboard },
   { name: 'Point of Sale', icon: ShoppingCart },
@@ -58,28 +59,10 @@ const handleLogout = async () => {
 };
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [branches] = useState([
-  {
-    id: 1,
-    branch_name: 'Branch 1 · Gisozi',
-    branch_code: 'FM001',
-    address: 'Kigali'
-  },
-  {
-    id: 2,
-    branch_name: 'Branch 2 · Kimironko',
-    branch_code: 'FM002',
-    address: 'Kigali'
-  },
-  {
-    id: 3,
-    branch_name: 'Branch 3 · Downtown City',
-    branch_code: 'FM003',
-    address: 'Kigali'
-  }
-]);
-
-const [selectedBranch, setSelectedBranch] = useState(branches[0]);
+ const [branches, setBranches] = useState([]);
+const [selectedBranch, setSelectedBranch] = useState(null);
+const [branchesLoading, setBranchesLoading] = useState(true);
+const [branchesError, setBranchesError] = useState('');
 const [dashboardSummary, setDashboardSummary] = useState({
   total_revenue: 0,
   total_sales: 0,
@@ -132,6 +115,65 @@ useEffect(() => {
     cancelled = true;
   };
 }, []);
+useEffect(() => {
+  if (!user) return;
+
+  let cancelled = false;
+
+  const loadBranches = async () => {
+    setBranchesLoading(true);
+    setBranchesError('');
+
+    try {
+      const response = await apiFetch(`${API_URL}/branches`);
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Unable to load branches.');
+      }
+
+      if (!cancelled) {
+        const activeBranches = data.branches.filter(
+          (branch) => branch.is_active
+        );
+
+        setBranches(data.branches);
+
+        if (activeBranches.length === 0) {
+          setSelectedBranch(null);
+          setBranchesError('No active branches are available.');
+        } else {
+          setSelectedBranch((current) => {
+            if (
+              current &&
+              activeBranches.some((branch) => branch.id === current.id)
+            ) {
+              return activeBranches.find(
+                (branch) => branch.id === current.id
+              );
+            }
+
+            return activeBranches[0];
+          });
+        }
+      }
+    } catch (error) {
+      if (!cancelled) {
+        setBranchesError(error.message);
+      }
+    } finally {
+      if (!cancelled) {
+        setBranchesLoading(false);
+      }
+    }
+  };
+
+  loadBranches();
+
+  return () => {
+    cancelled = true;
+  };
+}, [user]);
 const salesData = dailySales
   .slice(0, 7)
   .reverse()
@@ -148,7 +190,7 @@ const maxSalesRevenue = Math.max(
 );
 
 useEffect(() => {
-  if (!user) return;
+ if (!user || !selectedBranch) return;
   const loadDashboard = async () => {
     setDashboardLoading(true);
 
@@ -196,7 +238,7 @@ const dailySalesData = await dailySalesResponse.json();
   };
 
   loadDashboard();
-}, [selectedBranch.id, user]);
+}, [selectedBranch, user]);
 
 const formatMoney = (amount) =>
   `RWF ${Number(amount || 0).toLocaleString('en-US')}`;
@@ -222,33 +264,52 @@ if (!user) {
           </div>
         </div>
 
-
-<div className="branch-selector">
-  <span className="branch-icon">B{selectedBranch.id}</span>
-
-  <div>
-    <small>Current branch</small>
-    <strong>{selectedBranch.branch_name}</strong>
+{branchesLoading ? (
+  <div className="branch-selector">
+    Loading branches...
   </div>
+) : branchesError ? (
+  <div className="branch-selector">
+    {branchesError}
+  </div>
+) : selectedBranch ? (
+  <div className="branch-selector">
+    <span className="branch-icon">B{selectedBranch.id}</span>
 
-  <select
-    value={selectedBranch.id}
-    onChange={(e) => {
-      const branch = branches.find(
-        (item) => item.id === Number(e.target.value)
-      );
-      setSelectedBranch(branch);
-    }}
-  >
-    {branches.map((branch) => (
-      <option key={branch.id} value={branch.id}>
-        {branch.branch_name}
-      </option>
-    ))}
-  </select>
+    <div>
+      <small>Current branch</small>
+      <strong>{selectedBranch.branch_name}</strong>
+    </div>
 
-  <ChevronDown size={16} />
-</div>
+    <select
+      value={selectedBranch.id}
+      onChange={(e) => {
+        const branch = branches.find(
+          (item) =>
+            item.id === Number(e.target.value) && item.is_active
+        );
+
+        if (branch) {
+          setSelectedBranch(branch);
+        }
+      }}
+    >
+      {branches
+        .filter((branch) => branch.is_active)
+        .map((branch) => (
+          <option key={branch.id} value={branch.id}>
+            {branch.branch_name}
+          </option>
+        ))}
+    </select>
+
+    <ChevronDown size={16} />
+  </div>
+) : (
+  <div className="branch-selector">
+    No active branches available.
+  </div>
+)}
 
         <nav className="navigation">
           {navigation.map((item) => {
@@ -615,6 +676,8 @@ if (!user) {
   <Customers branchId={selectedBranch.id} />
 ) : activePage === 'Sales Reports' ? (
   <SalesReports branchId={selectedBranch.id} />
+) : activePage === 'Settings' ? (
+ <SettingsPage user={user} />
 ) : (
   <section className="panel coming-soon">
               <div className="coming-icon">
