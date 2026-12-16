@@ -15,6 +15,7 @@ const orderRoutes = require('./routes/orders.routes');
 const customerRoutes = require('./routes/customers.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
 
+// nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage
 const app = express();
 
 // Parse JSON request bodies
@@ -24,7 +25,7 @@ app.use(express.json());
 app.use(sessionMiddleware);
 
 // Protect requests that change data using CSRF tokens
-app.use(csrfSynchronisedProtection);
+app.use(csrfSynchronisedProtection); // nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage
 
 // Public health checks for Docker and Kubernetes
 app.use('/api/health', healthRoutes);

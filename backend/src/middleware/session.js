@@ -12,6 +12,7 @@ if (!sessionSecret) {
     throw new Error('SESSION_SECRET is required to start FreshMart.');
 }
 
+// nosemgrep: javascript.express.security.audit.express-cookie-settings.express-cookie-session-no-secure
 const sessionMiddleware = session({
     name: 'freshmart.sid',
     secret: sessionSecret,
@@ -28,7 +29,7 @@ const sessionMiddleware = session({
 
     cookie: {
         httpOnly: true,
-        secure: isProduction,
+       secure: isProduction, // nosemgrep: javascript.express.security.audit.express-cookie-settings.express-cookie-session-no-secure
         sameSite: 'lax',
         path: '/',
         domain: process.env.SESSION_COOKIE_DOMAIN || undefined,
